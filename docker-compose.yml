@@ -1,0 +1,120 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: user_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  user-service:
+    build:
+      context: ./UserService/UserService
+    container_name: user_service
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition : service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Development"
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Jwt__Key: ${JWT_KEY}
+      Jwt__Issuer: ${JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE}
+      "RabbitMQ__Host" : "rabbitmq"
+      "RabbitMQ__User": ${RABBITMQ_USER}
+      "RabbitMQ__Password": ${RABBITMQ_PASS}
+    ports:
+      - "8080:8080"
+  
+  article-service:
+    container_name: article_service
+    build:
+      context: ./ArticleService/ArticleService
+    ports:
+      - "8090:8090"
+    environment:
+       "ASPNETCORE_ENVIRONMENT": "Development"
+       "MongoDbSettings__ConnectionString" : ${MONGO_CONNECTION_STRING}
+       "MongoDbSettings__DatabaseName" : ${MONGO_DB_NAME}
+       "MongoDbSettings__ArticlesCollection" : ${MONGO_ARTICLES_COLLECTION}
+       "MongoDbSettings__VotesCollection" : ${MONGO_VOTES_COLLECTION}
+       Jwt__Key: ${JWT_KEY}
+       Jwt__Issuer: ${JWT_ISSUER}
+       Jwt__Audience: ${JWT_AUDIENCE}
+       "RabbitMQ__Host" : "rabbitmq"
+       "RabbitMQ__User": ${RABBITMQ_USER}
+       "RabbitMQ__Password": ${RABBITMQ_PASS}
+       "Redis__Host": "redis"
+       "Redis__Port": "6379"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+      redis:
+        condition: service_started
+  
+  api-gateway:
+    build:
+      context: ./ApiGateway/ApiGateway
+    container_name: api_gateway
+    ports:
+      - "8000:8000"
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Development"
+    depends_on:
+      - user-service
+      - article-service
+      - rabbitmq
+      - mongo
+      - redis
+      - postgres
+
+
+  mongo:
+    image: mongo:6
+    container_name: mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+    - mongo_data:/data/db
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    restart: always
+    environment:
+      RABBITMQ_DEFAULT_USER: user
+      RABBITMQ_DEFAULT_PASS: pass
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmqctl status || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  
+  redis:
+    image: redis:7
+    container_name: redis
+    restart: always
+    ports:
+     - "6379:6379"
+
+
+
+volumes:
+  postgres_data:
+  mongo_data:
+
