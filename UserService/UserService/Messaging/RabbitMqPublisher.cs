@@ -9,41 +9,6 @@ namespace UserService.Messaging
 {
     public class RabbitMqPublisher
     {
-        /*private readonly IConfiguration _config;
-
-        public RabbitMqPublisher(IConfiguration config)
-        {
-            _config = config;
-        }
-
-        public async Task PublishUserDeleted(int userId)
-        {
-            ConnectionFactory factory = new ConnectionFactory()
-            {
-                HostName = _config["RabbitMQ:Host"],
-                UserName = _config["RabbitMQ:User"],
-                Password = _config["RabbitMQ:Password"]
-            };
-
-            using IConnection connection = await factory.CreateConnectionAsync();
-            using IChannel channel = await connection.CreateChannelAsync();
-
-            await channel.QueueDeclareAsync(
-                queue: "user_deleted",
-                durable: false,
-                exclusive: false,
-                autoDelete: false,
-                arguments: null);
-
-            var _body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { userId }));
-
-            await channel.BasicPublishAsync<BasicProperties>(
-                exchange: string.Empty,
-                routingKey: "user_deleted",
-                mandatory: false,
-                basicProperties: null,
-                body: _body );
-        }*/
 
         private readonly IConnection _connection;
         private IChannel _channel;
